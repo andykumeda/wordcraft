@@ -1073,7 +1073,7 @@ dependencies = [
 [[package]]
 name = "craft-ai-core"
 version = "0.1.0"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835#6ba991313fbdb570a1c67dfa9e7dccae98287835"
 dependencies = [
  "chrono",
  "serde",
@@ -1083,12 +1083,12 @@ dependencies = [
 [[package]]
 name = "craft-ai-native"
 version = "0.1.0"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835#6ba991313fbdb570a1c67dfa9e7dccae98287835"
 dependencies = [
  "base64 0.22.1",
  "chrono",
  "craft-ai-core",
- "craft-atomic 0.1.0 (git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009)",
+ "craft-atomic 0.1.0 (git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835)",
  "dirs",
  "keyring",
  "reqwest",
@@ -1101,7 +1101,7 @@ dependencies = [
 [[package]]
 name = "craft-assistant"
 version = "0.1.1"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835#6ba991313fbdb570a1c67dfa9e7dccae98287835"
 dependencies = [
  "chrono",
  "craft-ai-core",
@@ -1121,7 +1121,7 @@ dependencies = [
 [[package]]
 name = "craft-assistant-bridge"
 version = "0.1.0"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835#6ba991313fbdb570a1c67dfa9e7dccae98287835"
 dependencies = [
  "accesskit",
  "egui",
@@ -1132,9 +1132,9 @@ dependencies = [
 [[package]]
 name = "craft-assistant-install"
 version = "0.1.0"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835#6ba991313fbdb570a1c67dfa9e7dccae98287835"
 dependencies = [
- "craft-atomic 0.1.0 (git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009)",
+ "craft-atomic 0.1.0 (git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835)",
  "craft-update",
  "flate2",
  "semver",
@@ -1148,7 +1148,7 @@ dependencies = [
 [[package]]
 name = "craft-atomic"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=762a06a4c6b48b522b7d4de84a87917ef90265e6#762a06a4c6b48b522b7d4de84a87917ef90265e6"
+source = "git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835#6ba991313fbdb570a1c67dfa9e7dccae98287835"
 dependencies = [
  "rustix 1.1.5",
 ]
@@ -1156,7 +1156,7 @@ dependencies = [
 [[package]]
 name = "craft-atomic"
 version = "0.1.0"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/storytold/craft-libs?rev=762a06a4c6b48b522b7d4de84a87917ef90265e6#762a06a4c6b48b522b7d4de84a87917ef90265e6"
 dependencies = [
  "rustix 1.1.5",
 ]
@@ -1195,12 +1195,12 @@ dependencies = [
 [[package]]
 name = "craft-fonts-build"
 version = "0.1.0"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835#6ba991313fbdb570a1c67dfa9e7dccae98287835"
 
 [[package]]
 name = "craft-i18n"
 version = "0.1.0"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835#6ba991313fbdb570a1c67dfa9e7dccae98287835"
 dependencies = [
  "fixed_decimal",
  "icu_decimal",
@@ -1223,7 +1223,7 @@ dependencies = [
 [[package]]
 name = "craft-pdf"
 version = "0.1.0"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/storytold/craft-libs?rev=6e03f65bf45181db77ba6229716e6624db9eb25b#6e03f65bf45181db77ba6229716e6624db9eb25b"
 dependencies = [
  "krilla",
  "thiserror 2.0.21",
@@ -1257,7 +1257,7 @@ dependencies = [
 [[package]]
 name = "craft-ui"
 version = "0.1.0"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835#6ba991313fbdb570a1c67dfa9e7dccae98287835"
 dependencies = [
  "craft-ai-core",
  "craft-fonts-build",
@@ -1278,7 +1278,7 @@ dependencies = [
 [[package]]
 name = "craft-update"
 version = "0.1.0"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/andykumeda/craft-libs?rev=6ba991313fbdb570a1c67dfa9e7dccae98287835#6ba991313fbdb570a1c67dfa9e7dccae98287835"
 dependencies = [
  "chrono",
  "dunce",
@@ -1288,6 +1288,7 @@ dependencies = [
  "image",
  "log",
  "plist",
+ "rustix 1.1.5",
  "semver",
  "serde",
  "serde_json",
@@ -3236,7 +3237,7 @@ dependencies = [
 [[package]]
 name = "krilla"
 version = "0.8.2"
-source = "git+https://github.com/andykumeda/craft-libs?rev=b3474c019d28054396931e8e295cec1b44e60009#b3474c019d28054396931e8e295cec1b44e60009"
+source = "git+https://github.com/storytold/craft-libs?rev=6e03f65bf45181db77ba6229716e6624db9eb25b#6e03f65bf45181db77ba6229716e6624db9eb25b"
 dependencies = [
  "base64 0.22.1",
  "bumpalo",
@@ -7315,7 +7316,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "arboard",
  "chrono",
@@ -7347,30 +7348,35 @@ dependencies = [
  "wordcraft-engine",
  "wordcraft-fonts",
  "wordcraft-ui-egui",
+ "x11-dl",
  "x11rb",
+ "xkbcommon-dl",
  "zbus 5.19.0",
 ]
 
 [[package]]
 name = "wordcraft-cli"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
+ "image",
  "serde_json",
  "sys-locale",
  "wordcraft-doc",
  "wordcraft-engine",
+ "wordcraft-fonts",
  "wordcraft-mcp",
  "wordcraft-render",
  "wordcraft-zotero",
+ "zip 3.0.0",
 ]
 
 [[package]]
 name = "wordcraft-control-key"
-version = "0.17.0"
+version = "0.18.1"
 
 [[package]]
 name = "wordcraft-doc"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "base64 0.23.1",
  "log",
@@ -7384,7 +7390,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-docbin"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "cfb",
  "chrono",
@@ -7401,7 +7407,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-docx"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "aes 0.9.3",
  "base64 0.23.1",
@@ -7426,7 +7432,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-engine"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "cfb",
  "chrono",
@@ -7441,6 +7447,7 @@ dependencies = [
  "log",
  "regex",
  "regex-automata",
+ "rustix 1.1.5",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -7459,7 +7466,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-fonts"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "brotli-decompressor",
  "harfrust 0.13.3",
@@ -7473,7 +7480,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-formats"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "aes 0.9.3",
  "base64 0.23.1",
@@ -7500,7 +7507,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-geom"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "image",
  "serde",
@@ -7508,7 +7515,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-layout"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "craft-proof",
  "image",
@@ -7528,7 +7535,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-mcp"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "log",
  "serde_json",
@@ -7540,7 +7547,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-metafile"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "kurbo",
  "thiserror 2.0.21",
@@ -7548,7 +7555,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-pdf"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "chrono",
  "craft-pdf",
@@ -7569,7 +7576,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-render"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "image",
  "log",
@@ -7583,7 +7590,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-ui-egui"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "accesskit_consumer",
  "cfb",
@@ -7620,7 +7627,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-web"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "craft-web-api",
  "craft-web-host",
@@ -7641,7 +7648,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-zotero"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "log",
  "proptest",
@@ -7814,7 +7821,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.17.0"
+version = "0.18.1"
 dependencies = [
  "serde_json",
 ]

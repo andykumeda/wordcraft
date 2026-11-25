@@ -416,3 +416,26 @@ The wrapper has no approval-creation command; its supported check consumes an ex
 | Mini | Deployed | `/Applications/WordCraft.app` and the 0.17 CLI were installed after verified backup and atomic swap. The existing Word MCP command path and PATH symlink were updated, retaining connect arguments and all other settings. Installed synthetic connected-MCP edit, read, Undo/Redo, save/reopen, render, assistant panel and helper 0.1.7 handshake passed; `/private/tmp/wordcraft-b291-installed-mini.log`. The isolated instance exited normally, removed its key, released its listener and left normal profiles unchanged. |
 | MacBook | Deployed | The exact transferred GUI and CLI passed independent digest/signature checks. The existing version-selecting wrapper and MCP arguments remain unchanged; its new 0.17 approval was created only for the verified CLI and `--diagnose` passed. The PATH symlink was updated with its prior target retained. Installed synthetic connected MCP and assistant/helper checks passed through the wrapper; `/private/tmp/wordcraft-b291-installed-book.log` on that host. Isolated cleanup and profile checks passed. |
 | Rollback and limitations | Verified | Per-host prior-app ZIPs and CLI/config rollback records are in `~/Library/Application Support/Craft/retired-apps/2026-11-09-wordcraft-v017.noindex/`. The previous Mini app remains at `/Applications/.launcher-swap-5fltoqfw/WordCraft.app`; the previous MacBook app remains at `/Applications/.launcher-swap-phx0x6h3/WordCraft.app`. Keep these until task cleanup is explicitly coordinated. No model inference was requested in the smoke checks. Queued assistant visual input remains disabled until it can be bound safely to a window; bound screenshots and page rendering remain available. Multiple native windows require closing extras and restarting WordCraft before starting assistant turns. |
+
+## WordCraft 0.18.1 integration preparation
+
+The Assistant branch was reconciled with official tag `v0.18.1`
+(`079f478bd85df7bcc567e3bafa7d7219096f9c3c`) in a separate source worktree.
+The official application changes and paired PDF/Krilla sources are retained.
+The installed standard bundle, profile, and shared Assistant settings were not
+changed.
+
+The custom updater and its directly coupled Assistant UI and runtime
+dependencies now use one exact signed shared-libraries revision
+(`6ba991313fbdb570a1c67dfa9e7dccae98287835`). It retains the configured signer,
+repository, and bridge checks alongside the official macOS installer guards
+from `6e03f65bf`. The unrelated printing and window pins did not change.
+The shared updater passed nine focused native tests. The signed dependency
+revision is retained in an owner-scoped Git bundle for offline recovery; it
+has not been published.
+
+The full locked offline graph and Apple silicon graph resolve with the
+official PDF/Krilla source unchanged and only one identity for each coupled
+Assistant crate. WordCraft compilation, full CI, standard bundle validation,
+and an isolated synthetic Assistant edit/Undo/Redo/save/reopen check are
+still required before rollout.
