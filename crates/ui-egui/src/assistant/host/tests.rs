@@ -46,23 +46,20 @@ fn side_panel_catalog_matches_all_external_mcp_names_descriptions_and_schemas() 
 /// Exercise each MCP client against the same live-backend queue, without TCP or provider access.
 fn mcp(app: &mut WordApp, calls: Vec<(&'static str, Value)>, side_panel: bool, roots: Option<Arc<AutomationRoots>>) -> Vec<Value> {
     let (sender, receiver) = mpsc::channel();
-    let ctx = egui::Context::default();
-    let wake = ctx.clone();
     let mut guard = Guard::new(app, String::new(), vec![]);
-    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(8.0, 8.0));
-    let mut raw = egui::RawInput { screen_rect: Some(rect), max_texture_side: Some(4096), ..Default::default() };
-    raw.viewports.insert(
-        egui::ViewportId::ROOT,
-        egui::ViewportInfo {
-            inner_rect: Some(rect),
-            native_pixels_per_point: Some(1.0),
-            minimized: Some(false),
-            occluded: Some(false),
-            ..Default::default()
+    let mut harness = crate::test_harness::builder().with_size(egui::vec2(320.0, 240.0)).build_ui_state(
+        |ui, app: &mut &mut WordApp| {
+            let ctx = ui.ctx().clone();
+            crate::test_harness::logic(&ctx, app);
+            app.ui(ui);
         },
+        app,
     );
-    app.raw_input_hook(&ctx, &mut raw);
-    app.refresh_capture_geometry(&ctx);
+    let ctx = harness.ctx.clone();
+    let wake = ctx.clone();
+    // A capture needs the window's facts, which the system reports.
+    harness.input_mut().viewports.entry(egui::ViewportId::ROOT).or_default().minimized = Some(false);
+    harness.run_steps(3);
     let worker = std::thread::spawn(move || {
         let cancel = Cancellation::new();
         if side_panel {
@@ -78,17 +75,23 @@ fn mcp(app: &mut WordApp, calls: Vec<(&'static str, Value)>, side_panel: bool, r
             calls.into_iter().enumerate().map(|(id,(name,arguments))| server.handle(json!({"jsonrpc":"2.0","id":id+2,"method":"tools/call","params":{"name":name,"arguments":arguments}})).unwrap()["result"].clone()).collect()
         }
     });
-    while let Ok(request) = receiver.recv_timeout(Duration::from_secs(15)) {
-        file_access::confine(roots.as_ref(), || dispatch(app, &ctx, &mut guard, request));
-        // Synthetic GPU completion goes through the production screenshot admission/encoding path.
-        for shot in &mut app.shots.requests {
-            shot.issued = true;
-            if let Some(callback) = shot.callback.take() {
-                callback.complete(Arc::new(egui::ColorImage::filled(shot.expected, egui::Color32::WHITE)));
+    while !worker.is_finished() {
+        if let Ok(request) = receiver.recv_timeout(Duration::from_millis(5)) {
+            file_access::confine(roots.as_ref(), || dispatch(harness.state_mut(), &ctx, &mut guard, request));
+        }
+        // The window's passes settle and issue a capture; the stand-in GPU answers it.
+        if harness.state().control.as_ref().is_some_and(|channel| channel.captures.any_pending()) {
+            harness.step();
+            let size = ctx.content_rect().size() * ctx.pixels_per_point();
+            let size = [size.x.round() as usize, size.y.round() as usize];
+            for command in harness.output().viewport_output.values().flat_map(|viewport| &viewport.commands) {
+                if let egui::ViewportCommand::Screenshot(callback) = command {
+                    callback.clone().complete(Arc::new(egui::ColorImage::filled(size, egui::Color32::WHITE)));
+                }
             }
         }
-        control::drain_screenshots(app, &ctx);
     }
+    drop(harness);
     worker.join().unwrap()
 }
 
@@ -114,7 +117,6 @@ fn render_and_bound_screenshot_work_but_unbound_input_fails_closed() {
         assert_eq!(result["isError"], true);
         assert!(result.to_string().contains("target window can change"));
     }
-    assert!(embedded.synthetic.is_empty());
 }
 
 #[test]
@@ -226,13 +228,13 @@ fn cancelled_and_expired_queued_commands_never_execute() {
         let mut app = app();
         let original = text(&app);
         let mut guard = Guard::new(&app, String::new(), vec![]);
-        let (request, reply) = control::ControlRequest::new("engine.execute", json!({"command":"text.insert","params":{"text":"must not run"}}));
+        let (request, reply) = ControlRequest::new("engine.execute", json!({"command":"text.insert","params":{"text":"must not run"}}));
         let cancel = Cancellation::new();
         if stopped {
             cancel.cancel();
         }
         let expires = if stopped { Instant::now() + Duration::from_secs(5) } else { Instant::now() - Duration::from_secs(1) };
-        dispatch(&mut app, &egui::Context::default(), &mut guard, Pending { request, cancel, expires });
+        dispatch(&mut app, &crate::test_harness::context(), &mut guard, Pending { request, cancel, expires });
         assert_eq!(reply.recv().unwrap()["ok"], false);
         assert_eq!(text(&app), original);
     }
@@ -258,7 +260,7 @@ fn lost_acknowledgments_and_timeouts_are_cancelled_without_replay() {
             assert_eq!(worker.join().unwrap().unwrap_err().kind, ErrorKind::Cancelled);
             let mut app = app();
             let mut guard = Guard::new(&app, String::new(), vec![]);
-            dispatch(&mut app, &egui::Context::default(), &mut guard, pending);
+            dispatch(&mut app, &crate::test_harness::context(), &mut guard, pending);
         } else {
             drop(pending);
             assert_eq!(worker.join().unwrap().unwrap_err().kind, ErrorKind::Cancelled);
@@ -291,7 +293,7 @@ fn capture_wordcraft_assistant_pane() {
     app.execute("ui.assistant", json!({"value":true})).unwrap();
     app.assistant.widget.chat_route = "Synthetic local connection / chat-model".into();
     app.assistant.widget.control_route = "Synthetic hosted connection / control-model".into();
-    app.assistant.widget.activity.push(craft_ui::assistant::Activity {
+    app.assistant.widget.activity.push(craft_assistant_ui::assistant::Activity {
         label: "format.bold".into(),
         detail: "Synthetic tool result: complete; Undo available.".into(),
         failed: false,
@@ -300,10 +302,10 @@ fn capture_wordcraft_assistant_pane() {
         craft_ai_core::assistant::Message::text(craft_ai_core::assistant::MessageRole::User, "Make the title bold."),
         craft_ai_core::assistant::Message::text(craft_ai_core::assistant::MessageRole::Assistant, "The requested edit is ready to review."),
     ];
-    let mut harness = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
+    let mut harness = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
-            app.logic(&ctx);
+            crate::test_harness::logic(&ctx, app);
             app.ui(ui);
         },
         app,
@@ -322,9 +324,9 @@ fn switched_active_document_refuses_implicit_edits_and_window_input_but_allows_e
     app.execute("file.new", json!({"template":"blank"})).unwrap();
     let second = app.session.document_id();
     assert_ne!(first, second);
-    let ctx = egui::Context::default();
+    let ctx = crate::test_harness::context();
     let mut call = |method: &str, params: Value| {
-        let (request, reply) = control::ControlRequest::new(method, params);
+        let (request, reply) = ControlRequest::new(method, params);
         let pending = Pending { request, cancel: Cancellation::new(), expires: Instant::now() + Duration::from_secs(10) };
         dispatch(&mut app, &ctx, &mut guard, pending);
         reply.recv_timeout(Duration::from_secs(1)).unwrap()
@@ -347,10 +349,10 @@ fn switching_windows_on_the_same_document_refuses_even_an_explicit_current_docum
     app.new_window();
     assert_eq!(app.session.document_id(), doc);
     assert_ne!(app.windows.shown(), guard.window);
-    let (request, reply) = control::ControlRequest::new("engine.execute", json!({"command":"text.insert","params":{"text":"wrong"},"doc":doc}));
+    let (request, reply) = ControlRequest::new("engine.execute", json!({"command":"text.insert","params":{"text":"wrong"},"doc":doc}));
     dispatch(
         &mut app,
-        &egui::Context::default(),
+        &crate::test_harness::context(),
         &mut guard,
         Pending { request, cancel: Cancellation::new(), expires: Instant::now() + Duration::from_secs(10) },
     );

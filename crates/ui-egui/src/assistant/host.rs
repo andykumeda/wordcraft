@@ -3,16 +3,17 @@
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use craft::automation::control::{ControlRequest, result_reply};
 use craft_ai_core::assistant::{Target, ToolCall, ToolDefinition};
 use craft_ai_core::{AiError, ErrorKind};
 use craft_ai_native::{Cancellation, ToolHost};
 use serde_json::{Value, json};
 use wordcraft_mcp::{backend::Backend, server::Server};
 
-use crate::{WordApp, control};
+use crate::WordApp;
 
 pub(super) struct Pending {
-    request: control::ControlRequest,
+    request: ControlRequest,
     cancel: Cancellation,
     expires: Instant,
 }
@@ -44,8 +45,9 @@ struct Channel {
 impl Backend for Channel {
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
         self.cancel.check().map_err(|e| e.to_string())?;
-        let (request, receiver) = control::ControlRequest::new(method, params);
+        let (request, receiver) = ControlRequest::new(method, params);
         let expires = Instant::now().checked_add(self.timeout).ok_or("assistant timeout is too large")?;
+        let claim = request.dispatch.clone();
         self.sender
             .send(Pending { request, cancel: self.cancel.clone(), expires })
             .map_err(|_| "the app stopped answering; the command outcome is unknown and will not be replayed")?;
@@ -66,6 +68,8 @@ impl Backend for Channel {
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() >= expires => {
                     self.cancel.cancel();
+                    // Settles with the app whether the command can still run.
+                    let _ = claim.give_up();
                     return Err("the app did not answer; the command outcome is unknown and will not be replayed".into());
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
@@ -120,14 +124,17 @@ impl ToolHost for McpHost {
 }
 
 pub(super) fn dispatch(app: &mut WordApp, ctx: &egui::Context, guard: &mut Guard, pending: Pending) {
-    if pending.cancel.is_cancelled() || Instant::now() >= pending.expires {
+    if pending.cancel.is_cancelled() || Instant::now() >= pending.expires || !pending.request.dispatch.start() {
         pending.cancel.cancel();
-        let _ = pending.request.reply.send(json!({"ok":false,"error":"assistant request expired or was stopped before execution"}));
+        let _ = pending.request.reply.send(result_reply(Err("assistant request expired or was stopped before execution".into())));
         return;
     }
     let request = &pending.request;
     if request.method.starts_with("ui.") && !matches!(request.method.as_str(), "ui.inspect" | "ui.parity" | "ui.render" | "ui.screenshot") {
-        let _ = pending.request.reply.send(json!({"ok":false,"error":"Assistant visual input is unavailable because the target window can change before the action completes. Use document commands instead."}));
+        let _ = pending.request.reply.send(result_reply(Err(
+            "Assistant visual input is unavailable because the target window can change before the action completes. Use document commands instead."
+                .into(),
+        )));
         return;
     }
     let addressed = matches!(request.method.as_str(), "engine.execute" | "command" | "document.inspect" | "ui.render")
@@ -139,20 +146,18 @@ pub(super) fn dispatch(app: &mut WordApp, ctx: &egui::Context, guard: &mut Guard
         && !discovery
         && (!addressed || request.params.get("doc").and_then(Value::as_u64) == Some(app.session.document_id()))
     {
-        let _ = pending.request.reply.send(json!({"ok":false,"error":"The active window changed during this assistant turn. Start a new turn in the intended window, or explicitly address another document with `doc`."}));
+        let _ = pending.request.reply.send(result_reply(Err("The active window changed during this assistant turn. Start a new turn in the intended window, or explicitly address another document with `doc`.".into())));
         return;
     }
     if guard.target.id != app.session.document_id().to_string() && !addressed && !discovery {
-        let _ = pending.request.reply.send(json!({"ok":false,"error":"The active document changed during this assistant turn. Specify the document id with `doc`, or start a new turn in the intended window."}));
+        let _ = pending.request.reply.send(result_reply(Err(
+            "The active document changed during this assistant turn. Specify the document id with `doc`, or start a new turn in the intended window."
+                .into(),
+        )));
         return;
     }
     // Document commands keep the control channel's validation and file-root checks.
-    match control::handle(app, ctx, &pending.request) {
-        control::Outcome::Done(value) => {
-            let _ = pending.request.reply.send(value);
-        }
-        control::Outcome::Screenshot { path } => control::admit_screenshot(app, ctx, path, pending.request.reply),
-    }
+    app.answer_assistant(ctx, pending.request);
 }
 
 #[cfg(test)]

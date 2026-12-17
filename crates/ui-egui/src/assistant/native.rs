@@ -12,7 +12,7 @@ use craft_ai_native::codex::{CodexOptions, CodexProvider};
 use craft_ai_native::secrets::{KeyringStore, SecretStore};
 use craft_ai_native::storage::{HistoryStore, SharedStore};
 use craft_ai_native::{Cancellation, ChatProvider, HttpProvider, ModelRequest, TurnEvent, TurnRequest, resolve_choice, run_turn};
-use craft_ui::assistant::{Action, Activity, ChatSummary};
+use craft_assistant_ui::assistant::{Action, Activity, ChatSummary};
 use serde_json::Value;
 
 use super::host::{self, Guard, McpHost, Pending};
@@ -28,7 +28,6 @@ pub(super) struct Native {
     job_cancel: Cancellation,
     turn: Option<Turn>,
     dispatch_cancel: Option<Cancellation>,
-    chooser: Option<mpsc::Receiver<crate::FileDialogAnswer>>,
 }
 
 struct Turn {
@@ -60,7 +59,7 @@ impl Native {
     }
 
     pub(super) fn restart_safe(&self) -> bool {
-        self.turn.is_none() && self.dispatch_cancel.is_none() && self.job.is_none() && self.chooser.is_none()
+        self.turn.is_none() && self.dispatch_cancel.is_none() && self.job.is_none()
     }
     pub(super) fn cancel(&self) {
         self.job_cancel.cancel();
@@ -203,12 +202,7 @@ pub(super) fn action(app: &mut WordApp, requested: Action) -> Result<(), String>
         return Ok(());
     }
     if let Action::ChooseFiles = requested {
-        if app.assistant.native.chooser.is_some() || app.file_dialog_open() {
-            return Err("finish the open file chooser first".into());
-        }
-        let chooser = app.services.file_dialog.as_ref().ok_or("type an exact file path in the assistant to add request context")?;
-        app.assistant.native.chooser = Some(chooser(crate::FileDialogRequest::OpenMany { purpose: "document".into() }));
-        return Ok(());
+        return super::choose_files(app);
     }
     if let Action::Send(prompt) = requested {
         let result = app
@@ -624,23 +618,6 @@ fn login(store: &SharedStore, sender: &mpsc::Sender<Result<Update, String>>, can
 
 pub(super) fn poll(app: &mut WordApp, ctx: &egui::Context) {
     poll_job(app, ctx);
-    if let Some(receiver) = app.assistant.native.chooser.take() {
-        match receiver.try_recv() {
-            Ok(Ok(paths)) => {
-                for path in paths {
-                    if let Err(error) = add_file(app, path) {
-                        app.assistant.widget.error = Some(error);
-                    }
-                }
-            }
-            Ok(Err(error)) => app.assistant.widget.error = Some(error),
-            Err(mpsc::TryRecvError::Empty) => {
-                app.assistant.native.chooser = Some(receiver);
-                ctx.request_repaint_after(Duration::from_millis(100));
-            }
-            Err(mpsc::TryRecvError::Disconnected) => {}
-        }
-    }
     let Some(mut turn) = app.assistant.native.turn.take() else { return };
     while let Ok(pending) = turn.calls.try_recv() {
         app.assistant.native.dispatch_cancel = Some(turn.cancel.clone());
