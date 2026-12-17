@@ -8,7 +8,7 @@ use craft_ai_core::assistant::{RuntimeConfig, Target};
 use craft_assistant::controller::{Controller, Request};
 use craft_assistant::host_proxy::{Event, Proxy};
 use craft_assistant::protocol::StartTurn;
-use craft_ui::assistant::Action;
+use craft_assistant_ui::assistant::Action;
 use serde_json::json;
 
 use super::host::{self, Guard, McpHost, Pending};
@@ -30,7 +30,6 @@ pub(super) struct Remote {
     window_owner: Option<u64>,
     language: String,
     generation: u64,
-    chooser: Option<mpsc::Receiver<crate::FileDialogAnswer>>,
 }
 struct Turn {
     guard: Guard,
@@ -50,7 +49,7 @@ impl Remote {
         }
     }
     pub(super) fn restart_safe(&self) -> bool {
-        self.turn.is_none() && !self.dispatching && self.chooser.is_none() && self.controller.as_ref().is_none_or(Controller::restart_safe)
+        self.turn.is_none() && !self.dispatching && self.controller.as_ref().is_none_or(Controller::restart_safe)
     }
     pub(super) fn owns_keyboard(&self) -> bool {
         self.keyboard_visible && self.controller.as_ref().is_some_and(Controller::owns_keyboard)
@@ -93,6 +92,14 @@ pub(super) fn show(app: &mut WordApp, ui: &mut egui::Ui, settings: bool) {
             ui.colored_label(ui.visuals().error_fg_color, error);
         }
         controller.show(ui);
+        // The framework gives a text field's chords (Select All, Copy, Paste, Undo) to the field only when the
+        // focused widget keeps egui's text state. The panel is drawn by the helper, so its field has none.
+        if controller.owns_keyboard()
+            && let Some(id) = ui.memory(|memory| memory.focused())
+            && egui::text_edit::TextEditState::load(ui.ctx(), id).is_none()
+        {
+            egui::text_edit::TextEditState::default().store(ui.ctx(), id);
+        }
     }
 }
 
@@ -107,7 +114,7 @@ pub(super) fn action(app: &mut WordApp, action: Action) -> Result<(), String> {
             }
             result
         }
-        Action::ChooseFiles => choose_files(app),
+        Action::ChooseFiles => super::choose_files(app),
         action => {
             let controller = app.assistant.remote.controller.as_mut().ok_or("The shared assistant is unavailable")?;
             match action {
@@ -183,23 +190,6 @@ fn dispatch_pending(app: &mut WordApp, ctx: &egui::Context, turn: &mut Turn) -> 
 }
 
 pub(super) fn poll(app: &mut WordApp, ctx: &egui::Context) {
-    if let Some(receiver) = app.assistant.remote.chooser.take() {
-        match receiver.try_recv() {
-            Ok(Ok(paths)) => {
-                for path in paths {
-                    if let Err(error) = action(app, Action::AddFile(path)) {
-                        app.assistant.widget.error = Some(error);
-                    }
-                }
-            }
-            Ok(Err(error)) => app.assistant.widget.error = Some(error),
-            Err(mpsc::TryRecvError::Empty) => {
-                app.assistant.remote.chooser = Some(receiver);
-                ctx.request_repaint_after(Duration::from_millis(100));
-            }
-            Err(mpsc::TryRecvError::Disconnected) => app.assistant.widget.error = Some("The file chooser stopped.".into()),
-        }
-    }
     let Some(controller) = &mut app.assistant.remote.controller else { return };
     if app.assistant.open {
         controller.ensure_started(ctx);
@@ -228,7 +218,7 @@ pub(super) fn poll(app: &mut WordApp, ctx: &egui::Context) {
                 }
             }
             Request::ChooseFiles => {
-                if let Err(error) = choose_files(app) {
+                if let Err(error) = super::choose_files(app) {
                     app.assistant.widget.error = Some(error);
                 }
             }
@@ -342,15 +332,6 @@ pub(super) fn poll(app: &mut WordApp, ctx: &egui::Context) {
     }
 }
 
-fn choose_files(app: &mut WordApp) -> Result<(), String> {
-    if app.assistant.remote.chooser.is_some() || app.file_dialog_open() {
-        return Err("Finish the open file chooser first.".into());
-    }
-    let chooser = app.services.file_dialog.as_ref().ok_or("Type an exact file path in the assistant to add request context.")?;
-    app.assistant.remote.chooser = Some(chooser(crate::FileDialogRequest::OpenMany { purpose: "document".into() }));
-    Ok(())
-}
-
 pub(super) fn update_status(app: &WordApp) -> serde_json::Value {
     app.assistant.remote.controller.as_ref().map(Controller::update_status).unwrap_or_else(|| json!({"ready":false,"version":null}))
 }
@@ -456,10 +437,9 @@ mod restart_tests {
         app.assistant.remote.dispatching = true;
         assert!(!crate::assistant::can_restart_for_update(&app), "turn may be temporarily taken while GUI dispatch runs");
         app.assistant.remote.dispatching = false;
-        let (_sender, receiver) = mpsc::channel();
-        app.assistant.remote.chooser = Some(receiver);
+        app.assistant.choosing = true;
         assert!(!crate::assistant::can_restart_for_update(&app));
-        app.assistant.remote.chooser = None;
+        app.assistant.choosing = false;
         let controller = app.assistant.remote.controller.as_mut().unwrap();
         controller.status.busy = true;
         controller.status.settings_busy = true;
